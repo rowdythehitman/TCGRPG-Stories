@@ -13,6 +13,10 @@ const HOLD_DIST := 2.1
 const HERO_DIST := 1.45
 const MIN_HERO_DIST := 0.85
 const PILE_POS := Vector3(-0.85, 0.03, 1.55)
+## How far a card is pulled towards the camera, clear of the stack, before it
+## flips. Must exceed half the card's width, or its edge swings through the
+## cards behind it.
+const PRESENT_LIFT := 0.42
 const BASE_FOV := 42.0
 const PACK_SLOTS := [
 	Vector3(-0.8, 0.02, 0.45), Vector3(0.0, 0.02, 0.45), Vector3(0.8, 0.02, 0.45),
@@ -120,6 +124,21 @@ func _hero_pos() -> Vector3:
 
 func _hero_xform() -> Transform3D:
 	return Transform3D(_cam_basis, _hero_pos())
+
+
+## Where the card being flipped sits: in front of the stack, so it can turn.
+func _present_xform() -> Transform3D:
+	var hold := _hold_xform(0)
+	return Transform3D(_cam_basis, hold.origin - _fwd * PRESENT_LIFT + _cam_basis.y * 0.04)
+
+
+## Moves a card, replacing any movement it already had, so tweens never fight.
+func _move(c: Card3D, target: Transform3D, duration: float, trans := Tween.TRANS_QUAD, ease := Tween.EASE_OUT) -> Tween:
+	if c.move_tween and c.move_tween.is_valid():
+		c.move_tween.kill()
+	c.move_tween = c.create_tween()
+	c.move_tween.tween_property(c, "transform", target, duration).set_trans(trans).set_ease(ease)
+	return c.move_tween
 
 
 func _pack_hold_xform() -> Transform3D:
@@ -302,10 +321,10 @@ func _torn() -> void:
 	await slide.finished
 	pack.queue_free()
 	pack = null
-	var fan := create_tween().set_parallel()
+	var last: Tween
 	for i in cards.size():
-		fan.tween_property(cards[i], "transform", _hold_xform(i), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	await fan.finished
+		last = _move(cards[i], _hold_xform(i), 0.35, Tween.TRANS_BACK, Tween.EASE_OUT)
+	await last.finished
 	current = 0
 	hint.text = "Tap to flip"
 	_present_current(false)
@@ -332,9 +351,8 @@ func _is_hit(c: Card3D) -> bool:
 
 
 func _layout_hand(duration: float) -> void:
-	var tw := create_tween().set_parallel()
 	for j in range(current, cards.size()):
-		tw.tween_property(cards[j], "transform", _hold_xform(j - current), duration).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_move(cards[j], _hold_xform(j - current), duration)
 
 
 func _present_current(auto_flip: bool) -> void:
@@ -354,10 +372,8 @@ func _present_current(auto_flip: bool) -> void:
 func _flip_simple(c: Card3D) -> void:
 	state = State.BUSY
 	var dur := 0.13 + 0.022 * current  # the pace slows towards the rare slot
-	var base := c.position
-	var lift := create_tween()
-	lift.tween_property(c, "position", base - _fwd * 0.12, dur * 0.5)
-	lift.tween_property(c, "position", base, dur * 0.5)
+	# Pull the card out of the stack first, then turn it, so it never clips.
+	await _move(c, _present_xform(), 0.09, Tween.TRANS_QUAD, Tween.EASE_OUT).finished
 	await c.flip_up(dur).finished
 	Sfx.play("snap", 1.0 + current * 0.02, -2.0, 0.08)
 	Haptics.flip()
@@ -387,8 +403,14 @@ func _toss(c: Card3D) -> void:
 	c.set_glow_intensity(0.0)
 	var jitter := Vector3(randf_range(-0.04, 0.04), pile_count * 0.004, randf_range(-0.04, 0.04))
 	var target := _flat_on_mat(PILE_POS + jitter, randf_range(-0.35, 0.35))
-	var tw := c.create_tween()
-	tw.tween_property(c, "transform", target, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	if c.move_tween and c.move_tween.is_valid():
+		c.move_tween.kill()
+	# Out to the side while still in front of the stack, then down to the pile.
+	var side := c.transform
+	side.origin = c.position - _fwd * 0.1 - _cam_basis.x * 0.8 - _cam_basis.y * 0.25
+	c.move_tween = c.create_tween()
+	c.move_tween.tween_property(c, "transform", side, 0.13).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	c.move_tween.tween_property(c, "transform", target, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	Sfx.play("whoosh", 1.5, -12.0, 0.15)
 
 
@@ -430,7 +452,7 @@ func _start_tease(c: Card3D) -> void:
 	c.set_glow(TIER_GLOW.get(tier, Color.WHITE), 0.0, tier == PulledCard.Tier.HOLO)
 	var tw := create_tween().set_parallel()
 	tw.tween_method(c.set_glow_intensity, 0.0, TIER_GLOW_STRENGTH[tier], 0.8)
-	tw.tween_property(c, "position", c.position - _fwd * 0.12, 0.8).set_trans(Tween.TRANS_SINE)
+	_move(c, _present_xform(), 0.8, Tween.TRANS_SINE, Tween.EASE_IN_OUT)
 	if tier >= PulledCard.Tier.HOLO:
 		tw.tween_property(cam, "fov", BASE_FOV - 5.0, 1.2).set_trans(Tween.TRANS_SINE)
 	if tier >= PulledCard.Tier.ULTRA:
@@ -457,8 +479,8 @@ func _reveal(c: Card3D) -> void:
 	_hero_dist = HERO_DIST
 	if tier == PulledCard.Tier.SECRET:
 		Sfx.play("whoosh", 0.55)
+	_move(c, _hero_xform(), flip_time, Tween.TRANS_CUBIC, Tween.EASE_OUT)
 	var tw := create_tween().set_parallel()
-	tw.tween_property(c, "transform", _hero_xform(), flip_time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_method(c.set_glow_intensity, c.glow_intensity(), 0.0, flip_time)
 	tw.tween_property(cam, "fov", BASE_FOV, flip_time)
 	c.flip_up(flip_time, Tween.TRANS_SINE if tier == PulledCard.Tier.SECRET else Tween.TRANS_BACK)

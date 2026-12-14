@@ -15,6 +15,8 @@ const MAX_TILT_RAD := 0.32
 
 var pulled: PulledCard
 var face_up := false
+## The tween moving this card, if any (see pack_opening.gd `_move`).
+var move_tween: Tween
 var tilter := Node3D.new()
 var flipper := Node3D.new()
 var front := MeshInstance3D.new()
