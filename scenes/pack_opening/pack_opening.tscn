@@ -1,0 +1,186 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scripts/pack/pack_opening.gd" id="1_script"]
+[ext_resource type="Shader" path="res://shaders/backdrop.gdshader" id="2_backdrop"]
+
+[sub_resource type="Environment" id="Env"]
+background_mode = 1
+background_color = Color(0.07, 0.045, 0.04, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.42, 0.36, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 0
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.08
+glow_hdr_threshold = 0.85
+adjustment_enabled = true
+adjustment_saturation = 1.08
+
+[sub_resource type="StandardMaterial3D" id="Velvet"]
+albedo_color = Color(0.36, 0.05, 0.09, 1)
+roughness = 1.0
+rim_enabled = true
+rim = 0.6
+rim_tint = 0.8
+
+[sub_resource type="PlaneMesh" id="MatMesh"]
+material = SubResource("Velvet")
+size = Vector2(4.2, 7)
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.22, 0.13, 0.07, 1)
+roughness = 0.65
+
+[sub_resource type="PlaneMesh" id="TableMesh"]
+material = SubResource("Wood")
+size = Vector2(14, 16)
+
+[sub_resource type="ShaderMaterial" id="BackdropMat"]
+render_priority = 1
+shader = ExtResource("2_backdrop")
+shader_parameter/alpha = 0.0
+
+[sub_resource type="QuadMesh" id="BackdropMesh"]
+material = SubResource("BackdropMat")
+size = Vector2(5, 9)
+
+[sub_resource type="LabelSettings" id="HintSettings"]
+font_size = 30
+outline_size = 8
+outline_color = Color(0, 0, 0, 0.75)
+
+[node name="PackOpening" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+light_color = Color(1, 0.92, 0.82, 1)
+light_energy = 0.45
+shadow_enabled = true
+
+[node name="Spot" type="SpotLight3D" parent="."]
+light_color = Color(1, 0.86, 0.66, 1)
+light_energy = 6.0
+spot_range = 8.0
+spot_angle = 32.0
+spot_angle_attenuation = 1.6
+
+[node name="Table" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, 0)
+mesh = SubResource("TableMesh")
+
+[node name="Mat" type="MeshInstance3D" parent="."]
+mesh = SubResource("MatMesh")
+
+[node name="Backdrop" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+mesh = SubResource("BackdropMesh")
+
+[node name="CamPivot" type="Node3D" parent="."]
+
+[node name="Camera3D" type="Camera3D" parent="CamPivot"]
+keep_aspect = 0
+fov = 42.0
+near = 0.05
+far = 40.0
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="Flash" type="ColorRect" parent="UI"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 1, 1, 0)
+
+[node name="TopBar" type="HBoxContainer" parent="UI"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 40.0
+offset_right = -20.0
+offset_bottom = 120.0
+grow_horizontal = 2
+theme_override_constants/separation = 16
+
+[node name="Back" type="Button" parent="UI/TopBar"]
+layout_mode = 2
+text = "‹ Shop"
+
+[node name="Title" type="Label" parent="UI/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "The Back Room"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="Speed" type="CheckButton" parent="UI/TopBar"]
+layout_mode = 2
+text = "Fast"
+
+[node name="Hint" type="Label" parent="UI"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -230.0
+offset_right = -30.0
+offset_bottom = -150.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "Pick a pack"
+label_settings = SubResource("HintSettings")
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Keep" type="Button" parent="UI"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -130.0
+offset_top = -140.0
+offset_right = 130.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "Keep ↑"
+
+[node name="Empty" type="PanelContainer" parent="UI"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -170.0
+offset_right = 300.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="UI/Empty"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="Label" type="Label" parent="UI/Empty/VBox"]
+layout_mode = 2
+text = "The back room is out of sealed packs. Order more from the distributor."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="ToShop" type="Button" parent="UI/Empty/VBox"]
+layout_mode = 2
+text = "Back to the shop"

@@ -1,0 +1,21 @@
+# Godot 4+
+.godot/
+/android/
+*.translation
+
+# Build output
+/build/
+*.apk
+*.aab
+
+# Signing material never goes in the repo
+*.keystore
+*.jks
+export_credentials.cfg
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+__pycache__/
+.capture/

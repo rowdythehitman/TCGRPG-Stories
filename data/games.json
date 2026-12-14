@@ -1,0 +1,137 @@
+{
+	"version": 1,
+	"games": [
+		{
+			"id": "arcana",
+			"name": "Arcana the Collecting",
+			"short": "ARCANA",
+			"riff": "Earnest high fantasy where every card has absurdly long rules text.",
+			"pack_price": 4.5,
+			"colors": {
+				"signature": "#6b3fd4",
+				"pack_a": "#2b1856",
+				"pack_b": "#c99a3b",
+				"border": "#1c1410",
+				"frame": "#c9b48a",
+				"title": "#efe3c4",
+				"text_box": "#f4ead2",
+				"text": "#20160c",
+				"accent": "#8a5a1e",
+				"back_a": "#3a2414",
+				"back_b": "#a9763a"
+			},
+			"foils": { "holo": "etched", "ultra": "gold", "secret": "gold", "reverse": "prism" },
+			"stat_style": "arcana",
+			"sets": [
+				{ "id": "arcana_dawn", "code": "DOA", "name": "Dawn of Arcana", "csv": "res://data/sets/arcana_dawn.csv" },
+				{ "id": "arcana_goblin", "code": "GBU", "name": "Goblin Bureaucracy", "csv": "" },
+				{ "id": "arcana_return", "code": "RTD", "name": "Return to Dawn", "csv": "" }
+			]
+		},
+		{
+			"id": "nogi",
+			"name": "No-Gi-Oh!",
+			"short": "NO-GI-OH!",
+			"riff": "Martial-arts monsters and grappling duellists. Every card yells its own name.",
+			"pack_price": 4.0,
+			"colors": {
+				"signature": "#d8611c",
+				"pack_a": "#1a1a2e",
+				"pack_b": "#e0782b",
+				"border": "#3b2614",
+				"frame": "#b8632a",
+				"title": "#f6e3c9",
+				"text_box": "#f0dcb8",
+				"text": "#1d120a",
+				"accent": "#ffd23d",
+				"back_a": "#2a160c",
+				"back_b": "#7a3b12"
+			},
+			"foils": { "holo": "cracked_ice", "ultra": "cracked_ice", "secret": "cracked_ice", "reverse": "prism" },
+			"stat_style": "nogi",
+			"sets": [
+				{ "id": "nogi_blue", "code": "LOB", "name": "Legend of Blue Belts", "csv": "res://data/sets/nogi_blue.csv" },
+				{ "id": "nogi_sub", "code": "SUB", "name": "Submission Overload", "csv": "" }
+			]
+		},
+		{
+			"id": "pocket",
+			"name": "Pocket Moans",
+			"short": "POCKET MOANS",
+			"riff": "Cute creatures who are all mildly grumpy. The flavour text is their complaints.",
+			"pack_price": 4.0,
+			"colors": {
+				"signature": "#ffcc00",
+				"pack_a": "#2a6cd6",
+				"pack_b": "#ffd84a",
+				"border": "#e8c22a",
+				"frame": "#f2e6b0",
+				"title": "#fff8de",
+				"text_box": "#fffaf0",
+				"text": "#1f1f2a",
+				"accent": "#d94a3d",
+				"back_a": "#1f4fa8",
+				"back_b": "#d94a3d"
+			},
+			"foils": { "holo": "rainbow", "ultra": "cosmos", "secret": "cosmos", "reverse": "rainbow" },
+			"stat_style": "pocket",
+			"sets": [
+				{ "id": "pocket_base", "code": "BMN", "name": "Base Moan", "csv": "res://data/sets/pocket_base.csv" },
+				{ "id": "pocket_isles", "code": "GRI", "name": "Grumbling Isles", "csv": "" },
+				{ "id": "pocket_mountain", "code": "MMT", "name": "Moan Mountain", "csv": "" }
+			]
+		},
+		{
+			"id": "onepeace",
+			"name": "One Peace",
+			"short": "ONE PEACE",
+			"riff": "Pirates who refuse to fight and settle everything with tea.",
+			"pack_price": 4.0,
+			"colors": {
+				"signature": "#1fa3a8",
+				"pack_a": "#0f3d5c",
+				"pack_b": "#f2efe4",
+				"border": "#f7f4ea",
+				"frame": "#d9e8e6",
+				"title": "#ffffff",
+				"text_box": "#f7fbfa",
+				"text": "#102028",
+				"accent": "#c23b2e",
+				"back_a": "#0f3d5c",
+				"back_b": "#c9a24a"
+			},
+			"foils": { "holo": "prism", "ultra": "prism", "secret": "prism", "reverse": "prism" },
+			"stat_style": "onepeace",
+			"sets": [
+				{ "id": "onepeace_calm", "code": "CWT", "name": "Calm Waters", "csv": "res://data/sets/onepeace_calm.csv" },
+				{ "id": "onepeace_biscuit", "code": "TGB", "name": "The Grand Biscuit", "csv": "" }
+			]
+		},
+		{
+			"id": "fleshbud",
+			"name": "Flesh and Bud",
+			"short": "FLESH AND BUD",
+			"riff": "Grimdark fantasy warriors who are, in fact, gardeners.",
+			"pack_price": 5.0,
+			"colors": {
+				"signature": "#7d1f2a",
+				"pack_a": "#141414",
+				"pack_b": "#7d1f2a",
+				"border": "#0e0d0c",
+				"frame": "#3b3a36",
+				"title": "#d8d2c2",
+				"text_box": "#e6e0d0",
+				"text": "#16130f",
+				"accent": "#5f8f3a",
+				"back_a": "#121110",
+				"back_b": "#5a1a20"
+			},
+			"foils": { "holo": "sparkle", "ultra": "galaxy", "secret": "galaxy", "reverse": "sparkle" },
+			"stat_style": "fleshbud",
+			"sets": [
+				{ "id": "fleshbud_thorns", "code": "TOR", "name": "Thorns of Ruin", "csv": "res://data/sets/fleshbud_thorns.csv" },
+				{ "id": "fleshbud_allotment", "code": "AOD", "name": "Allotment of Doom", "csv": "" }
+			]
+		}
+	]
+}
