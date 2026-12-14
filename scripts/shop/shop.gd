@@ -11,6 +11,16 @@ var _toast: Label
 var _rip_button: Button
 var _bulk_button: Button
 var _popup: Control
+var _customer: Customer
+var _counter: PanelContainer
+var _counter_title: Label
+var _counter_line: Label
+var _counter_card: CardThumb
+var _counter_detail: Label
+var _accept: Button
+var _decline: Button
+var _rng := RandomNumberGenerator.new()
+var _bottom: PanelContainer
 
 
 func _ready() -> void:
@@ -69,8 +79,9 @@ func _ready() -> void:
 	bottom.offset_bottom = -30
 	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(bottom)
+	_bottom = bottom
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	bottom.add_child(grid)
@@ -85,14 +96,18 @@ func _ready() -> void:
 	GameState.inventory_changed.connect(_refresh)
 	GameState.collection_changed.connect(_refresh)
 	GameState.day_changed.connect(func(_d: int) -> void: _refresh())
+	_build_counter()
 	_refresh()
 	Sfx.start_music()
+	_rng.randomize()
+	_next_customer(1.2)
 
 
 func _action(parent: Control, text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(0, 92)
+	b.custom_minimum_size = Vector2(0, 80)
+	b.add_theme_font_size_override("font_size", 24)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(cb)
 	parent.add_child(b)
@@ -104,9 +119,11 @@ func _refresh() -> void:
 	var due := GameState.days_until_rent()
 	var owed := "" if GameState.rent_owed <= 0.0 else " (+%s owed)" % Market.money(GameState.rent_owed)
 	_rent.text = "Rent %s in %d day%s%s" % [Market.money(GameState.RENT), due, "" if due == 1 else "s", owed]
-	_rip_button.text = "Rip packs (%d)" % GameState.total_packs()
-	_bulk_button.text = "Bulk buyer (%d spare)" % GameState.duplicate_count()
+	_rip_button.text = "Rip (%d)" % GameState.total_packs()
+	_bulk_button.text = "Bulk (%d)" % GameState.duplicate_count()
 	_pixel.refresh_stock()
+	if _customer == null and _counter_title:
+		_show_quiet()
 
 
 func toast(text: String) -> void:
@@ -137,6 +154,9 @@ func _sell_bulk() -> void:
 
 
 func _lock_up() -> void:
+	if _customer:
+		toast("Finish with the customer at the counter first.")
+		return
 	Sfx.play("bell", 0.7)
 	var fade := create_tween()
 	fade.tween_property(_pixel, "night", 1.0, 0.8)
@@ -153,6 +173,8 @@ func _lock_up() -> void:
 			toast("Rent paid: %s. The lights stay on!" % Market.money(report.rent_paid))
 	else:
 		toast("Day %d. The shop smells of fresh card stock." % GameState.day)
+	_refresh()
+	_next_customer(2.0)
 
 
 # --------------------------------------------------------------------------
@@ -272,3 +294,145 @@ func _open_settings() -> void:
 		GameState.save()
 		Scenes.go(get_tree(), Scenes.MAIN_MENU))
 	col.add_child(menu)
+
+
+# --------------------------------------------------------------------------
+# Customers at the counter
+# --------------------------------------------------------------------------
+
+func _build_counter() -> void:
+	_counter = PanelContainer.new()
+	_counter.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_counter.offset_left = 16
+	_counter.offset_right = -16
+	_counter.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_counter)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_counter.add_child(row)
+	_counter_card = CardThumb.new()
+	_counter_card.custom_minimum_size = Vector2(130, 182)
+	_counter_card.visible = false
+	row.add_child(_counter_card)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 8)
+	row.add_child(col)
+	_counter_title = Label.new()
+	_counter_title.add_theme_font_size_override("font_size", 22)
+	_counter_title.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45))
+	col.add_child(_counter_title)
+	_counter_line = Label.new()
+	_counter_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_counter_line.add_theme_font_size_override("font_size", 24)
+	col.add_child(_counter_line)
+	_counter_detail = Label.new()
+	_counter_detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_counter_detail.add_theme_font_size_override("font_size", 20)
+	_counter_detail.modulate = Color(1, 1, 1, 0.75)
+	col.add_child(_counter_detail)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 10)
+	col.add_child(buttons)
+	_accept = Button.new()
+	_accept.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_accept.add_theme_font_size_override("font_size", 22)
+	_accept.pressed.connect(_settle.bind(true))
+	buttons.add_child(_accept)
+	_decline = Button.new()
+	_decline.text = "No thanks"
+	_decline.add_theme_font_size_override("font_size", 22)
+	_decline.pressed.connect(_settle.bind(false))
+	buttons.add_child(_decline)
+	_counter.resized.connect(_place_counter)
+	_bottom.resized.connect(_place_counter)
+	_show_quiet()
+
+
+## Keeps the counter panel sitting just above the action buttons.
+func _place_counter() -> void:
+	_counter.offset_bottom = _bottom.offset_bottom - _bottom.size.y - 12
+	_counter.offset_top = _counter.offset_bottom
+
+
+func _show_quiet() -> void:
+	_counter_card.visible = false
+	_accept.visible = false
+	_decline.visible = false
+	_counter_detail.text = ""
+	if GameState.visits_left() > 0:
+		_counter_title.text = "Shop hours"
+		_counter_line.text = "The shop is open. Someone will be in shortly…"
+	else:
+		_counter_title.text = "Evening"
+		_counter_line.text = "It's gone quiet. Rip some packs, sort the binders, and lock up when you're ready."
+	_place_counter.call_deferred()
+
+
+func _next_customer(delay: float) -> void:
+	if GameState.visits_left() <= 0:
+		_show_quiet()
+		return
+	await get_tree().create_timer(delay).timeout
+	if not is_inside_tree() or _customer != null or GameState.visits_left() <= 0:
+		return
+	_customer = Customer.generate(_rng)
+	await _pixel.customer_enter(_customer.look).finished
+	if not is_inside_tree():
+		return
+	Sfx.play("bell", randf_range(0.95, 1.1), -4.0)
+	_show_customer(_customer)
+
+
+func _show_customer(c: Customer) -> void:
+	_counter_title.text = c.title()
+	_counter_line.text = "\u201c%s\u201d" % c.line
+	_counter_card.visible = false
+	_accept.visible = c.request != Customer.Request.NOTHING
+	_decline.visible = true
+	_decline.text = "No thanks" if _accept.visible else "Maybe next time"
+	_accept.text = c.accept_label()
+	_accept.disabled = not c.can_accept()
+	_counter_detail.text = c.cant_reason() if _accept.visible and not c.can_accept() else ""
+	match c.request:
+		Customer.Request.BUY_CARD:
+			var card := CardDB.card_from_key(c.card_key)
+			var rh := CardDB.key_is_reverse(c.card_key)
+			_counter_card.visible = true
+			_counter_card.show_card(card, rh)
+			var market := Market.price(card, rh)
+			var have := GameState.owned(c.card_key)
+			var note := ""
+			if have == 1 and GameState.is_slotted(c.card_key):
+				note = " It's your only copy, and it's in your binder."
+			elif have > 1:
+				note = " You have %d." % have
+			_counter_detail.text = "%s%s · market %s.%s" % [card.name, " (reverse holo)" if rh else "", Market.money(market), note] \
+					if have > 0 else "%s%s · you don't have one." % [card.name, " (reverse holo)" if rh else ""]
+		Customer.Request.BUY_PACKS:
+			_counter_detail.text = "You have %d in the back room (cost %s each from the distributor)." % [
+				GameState.pack_count(c.set_id), Market.money(Market.pack_price(c.set_id))]
+		Customer.Request.SELL_BULK:
+			_counter_detail.text = "%d %s commons and uncommons, roughly. About %s a card." % [
+				c.bulk_keys.size(), CardDB.get_set(c.set_id).name, Market.money(c.price / c.bulk_keys.size())]
+	_place_counter.call_deferred()
+
+
+func _settle(accepted: bool) -> void:
+	if _customer == null:
+		return
+	var c := _customer
+	var msg := GameState.settle_customer(c, accepted)
+	_accept.visible = false
+	_decline.visible = false
+	if accepted and msg != "":
+		Sfx.play("till")
+		Haptics.tick()
+		toast(msg)
+		_counter_line.text = "\u201cCheers!\u201d"
+	else:
+		_counter_line.text = "\u201cNo worries. See you around.\u201d"
+	await _pixel.customer_leave().finished
+	_customer = null
+	_refresh()
+	_next_customer(randf_range(1.5, 3.0))

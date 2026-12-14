@@ -19,6 +19,8 @@ const START_MONEY := 60.0
 const START_PACKS_PER_SET := 3
 const RENT := 120.0
 const RENT_EVERY_DAYS := 7
+## Customers per day before the shop goes quiet; reputation brings more.
+const BASE_VISITS := 6
 
 ## 0 is a scratch slot, used when a scene is run on its own from the editor.
 var slot := 0
@@ -26,6 +28,8 @@ var day := 1
 var money := START_MONEY
 var reputation := 0
 var rent_owed := 0.0
+## Customers already served today.
+var visits_today := 0
 var shop_name := "Ron's Cards"
 ## set id -> sealed packs in the back room
 var packs: Dictionary = {}
@@ -111,6 +115,7 @@ func save() -> void:
 		"money": money,
 		"reputation": reputation,
 		"rent_owed": rent_owed,
+		"visits_today": visits_today,
 		"shop_name": shop_name,
 		"packs": packs,
 		"collection": collection,
@@ -140,6 +145,7 @@ func _reset() -> void:
 	money = START_MONEY
 	reputation = 0
 	rent_owed = 0.0
+	visits_today = 0
 	shop_name = "Ron's Cards"
 	packs = {}
 	collection = {}
@@ -163,6 +169,7 @@ func _apply(data: Dictionary) -> void:
 	money = float(data.get("money", START_MONEY))
 	reputation = int(data.get("reputation", 0))
 	rent_owed = float(data.get("rent_owed", 0.0))
+	visits_today = int(data.get("visits_today", 0))
 	shop_name = str(data.get("shop_name", shop_name))
 	packs = _int_dict(data.get("packs", {}))
 	collection = _int_dict(data.get("collection", {}))
@@ -356,6 +363,7 @@ func days_until_rent() -> int:
 func end_day() -> Dictionary:
 	var report := {"rent_due": false, "rent_paid": 0.0, "rent_owed": 0.0}
 	day += 1
+	visits_today = 0
 	if (day - 1) % RENT_EVERY_DAYS == 0:
 		report["rent_due"] = true
 		var due := RENT + rent_owed
@@ -368,3 +376,58 @@ func end_day() -> Dictionary:
 	money_changed.emit(money)
 	day_changed.emit(day)
 	return report
+
+
+# --------------------------------------------------------------------------
+# Customers
+# --------------------------------------------------------------------------
+
+func visits_per_day() -> int:
+	return BASE_VISITS + mini(int(reputation / 10.0), 4)
+
+
+func visits_left() -> int:
+	return maxi(0, visits_per_day() - visits_today)
+
+
+## Settles a customer's request. Returns a short result line for a toast.
+func settle_customer(c: Customer, accepted: bool) -> String:
+	visits_today += 1
+	var msg := ""
+	if accepted and c.can_accept():
+		match c.request:
+			Customer.Request.BUY_PACKS:
+				packs[c.set_id] = pack_count(c.set_id) - c.count
+				money += c.price
+				msg = "Sold %d sealed pack%s for %s." % [c.count, "" if c.count == 1 else "s", Market.money(c.price)]
+			Customer.Request.BUY_CARD:
+				_remove_card(c.card_key)
+				money += c.price
+				msg = "Sold %s for %s." % [CardDB.card_from_key(c.card_key).name, Market.money(c.price)]
+			Customer.Request.SELL_BULK:
+				money -= c.price
+				var gems: Array[String] = []
+				for k in c.bulk_keys:
+					collection[k] = owned(k) + 1
+					if CardDB.card_from_key(k).is_rare_slot():
+						gems.append(CardDB.card_from_key(k).name)
+				msg = "Bought %d cards for %s." % [c.bulk_keys.size(), Market.money(c.price)]
+				if not gems.is_empty():
+					msg += " There's a %s in here!" % gems[0]
+		reputation += 1
+	elif accepted:
+		msg = c.cant_reason()
+	save()
+	money_changed.emit(money)
+	inventory_changed.emit()
+	collection_changed.emit()
+	return msg
+
+
+func _remove_card(key: String) -> void:
+	var n := owned(key) - 1
+	if n <= 0:
+		collection.erase(key)
+		slotted.erase(key)
+	else:
+		collection[key] = n

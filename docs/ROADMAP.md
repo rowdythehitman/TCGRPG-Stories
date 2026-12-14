@@ -24,12 +24,14 @@ Milestones from the design brief, with what this first build covers.
 
 ## 3. Shop day
 - [x] Placeholder pixel shop hub, distributor orders, lock up / day-end save, weekly rent
-- [ ] Pixel shop floor with walking customers
-- [ ] Selling singles and sealed product over the counter
+- [x] Customers walk in to the counter (placeholder sprites), six a day plus reputation
+- [x] Selling singles and sealed product over the counter; buying bulk boxes
+- [ ] Named regulars with story requests
+- [ ] Glass counter and display cases (footfall and premium singles)
 
 ## 4. Trades and quests
 - [ ] Split trade mat with a mood meter
-- [ ] Customer types from the brief
+- [x] Customer types from the brief (as buyers and sellers; trading comes with the mat)
 - [ ] Quest corkboard: bulk bounties, rare swaps, build-a-binder, hunts
 
 ## 5. Content pipeline

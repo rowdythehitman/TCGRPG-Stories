@@ -42,6 +42,12 @@ core)**, plus a bare-bones shop hub so there is a loop to play:
 - **Shop hub**: a placeholder pixel-art shop (180 x 320, integer-scaled) with distributor
   orders, a bulk buyer for spare commons, weekly rent (never a fail state) and lock up to
   end the day.
+- **Customers** (`scripts/shop/customer.gd`): during shop hours, walk-ins come to the
+  counter one at a time, six a day (more with reputation). Kids buy packs or want a shiny,
+  set completers overpay for one card, meta chasers want strong Arcana cards, investors
+  buy sealed packs, nostalgic adults pay for holos, and bulk dumpers sell you a shoebox
+  that sometimes hides a rare. Each visit is one choice: deal or "no thanks". Nobody
+  waits on a timer.
 - **Saving**: three slots, auto-save at lock-up, and every pack is written to the save
   the moment it's opened, so a crash never costs a pull and closing the app can't re-roll one.
 

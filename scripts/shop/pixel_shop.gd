@@ -12,6 +12,34 @@ var _t := 0.0
 var _rain: Array[Vector2] = []
 var _pack_colors: Array[Color] = []
 
+## The customer at (or walking to) the counter; empty when nobody is in.
+var customer_look: Dictionary = {}
+var customer_x := 200.0
+var customer_walking := false
+const COUNTER_X := 104.0
+const DOOR_X := 200.0
+
+
+## Walks a customer in from the door to the counter.
+func customer_enter(look: Dictionary) -> Tween:
+	customer_look = look
+	customer_x = DOOR_X
+	customer_walking = true
+	var tw := create_tween()
+	tw.tween_property(self, "customer_x", COUNTER_X, 1.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void: customer_walking = false)
+	return tw
+
+
+func customer_leave() -> Tween:
+	customer_walking = true
+	var tw := create_tween()
+	tw.tween_property(self, "customer_x", DOOR_X, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func() -> void:
+		customer_walking = false
+		customer_look = {})
+	return tw
+
 
 func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -97,6 +125,8 @@ func _draw() -> void:
 	_px(36, 151, 14, 4, Color(0.85, 0.85, 0.85))
 	_px(35, 164, 16, 13, Color(0.45, 0.25, 0.2))
 
+	_draw_customer()
+
 	# Counter with the glass display case and till.
 	_px(8, 196, 164, 46, wood_dark)
 	_px(10, 198, 160, 6, wood.lightened(0.15))
@@ -127,3 +157,28 @@ func _draw() -> void:
 	# Evening falls.
 	if night > 0.0:
 		_px(0, 0, W, H, Color(0.05, 0.03, 0.12, night * 0.55))
+
+
+## A chunky placeholder person standing behind the counter.
+func _draw_customer() -> void:
+	if customer_look.is_empty():
+		return
+	var hgt: float = customer_look.get("height", 1.0)
+	var bob := absf(sin(_t * 9.0)) * 2.0 if customer_walking else sin(_t * 1.5) * 0.5
+	var feet := 206.0
+	var x := floorf(customer_x)
+	var leg_h := 18.0 * hgt
+	var body_h := 22.0 * hgt
+	var top := feet - leg_h - body_h - 14.0 - bob
+	var step := sin(_t * 9.0) * 2.0 if customer_walking else 0.0
+	_px(x - 6 + step, feet - leg_h, 5, leg_h, customer_look.legs)
+	_px(x + 1 - step, feet - leg_h, 5, leg_h, customer_look.legs)
+	_px(x - 9, feet - leg_h - body_h - bob, 18, body_h, customer_look.shirt)
+	_px(x - 11, feet - leg_h - body_h + 3 - bob, 3, body_h * 0.7, customer_look.shirt.darkened(0.2))
+	_px(x + 8, feet - leg_h - body_h + 3 - bob, 3, body_h * 0.7, customer_look.shirt.darkened(0.2))
+	_px(x - 6, top, 12, 13, customer_look.skin)
+	_px(x - 7, top - 2, 14, 5, customer_look.hair)
+	_px(x - 7, top + 1, 2, 6, customer_look.hair)
+	if not customer_walking:
+		_px(x - 3, top + 6, 2, 2, Color(0.1, 0.08, 0.08))
+		_px(x + 2, top + 6, 2, 2, Color(0.1, 0.08, 0.08))

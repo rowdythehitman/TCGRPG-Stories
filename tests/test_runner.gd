@@ -24,6 +24,7 @@ func _ready() -> void:
 	test_pity()
 	test_market()
 	test_save_round_trip()
+	test_customers()
 	await test_scenes()
 	print("\n%d checks, %d failures" % [_checks, _failures])
 	get_tree().quit(1 if _failures > 0 else 0)
@@ -187,3 +188,49 @@ func test_scenes() -> void:
 		check(inst.get_script() != null and inst.get_script().can_instantiate(), "scene script compiles: " + path)
 		inst.queue_free()
 		await get_tree().process_frame
+
+
+func test_customers() -> void:
+	GameState.new_game(TEST_SLOT)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var seen := {}
+	for i in 300:
+		var c := Customer.generate(rng)
+		seen[c.type] = true
+		check(c.line != "", "customer has a line")
+		if c.request == Customer.Request.BUY_PACKS:
+			check(c.count > 0 and c.count <= GameState.pack_count(c.set_id), "pack request fits the stock")
+		if c.request == Customer.Request.SELL_BULK:
+			check(c.bulk_keys.size() >= 40 and c.price > 0.0, "bulk box has cards and a price")
+	check(seen.size() == Customer.Type.size(), "every customer type turns up")
+	# Selling packs.
+	var c := Customer.new()
+	c.request = Customer.Request.BUY_PACKS
+	c.set_id = "pocket_base"
+	c.count = 2
+	c.price = 10.0
+	var money := GameState.money
+	GameState.settle_customer(c, true)
+	check(GameState.pack_count("pocket_base") == GameState.START_PACKS_PER_SET - 2, "sold packs leave the stock")
+	check(is_equal_approx(GameState.money, money + 10.0), "sold packs pay")
+	check(GameState.visits_today == 1, "a visit is counted")
+	# Selling the only copy of a slotted card takes it out of the binder.
+	GameState.collection["BMN-001"] = 1
+	GameState.slot_card("BMN-001")
+	var b := Customer.new()
+	b.request = Customer.Request.BUY_CARD
+	b.card_key = "BMN-001"
+	b.price = 1.0
+	GameState.settle_customer(b, true)
+	check(GameState.owned("BMN-001") == 0 and not GameState.is_slotted("BMN-001"), "sold card leaves the binder")
+	# A bulk box can't be bought without the money.
+	var d := Customer.new()
+	d.request = Customer.Request.SELL_BULK
+	d.bulk_keys = ["BMN-002"]
+	d.price = 9999.0
+	GameState.settle_customer(d, true)
+	check(GameState.owned("BMN-002") == 0, "can't buy a bulk box you can't afford")
+	GameState.end_day()
+	check(GameState.visits_today == 0, "visits reset at day end")
+	GameState.delete_slot(TEST_SLOT)
