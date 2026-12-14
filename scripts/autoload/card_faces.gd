@@ -10,11 +10,14 @@ signal _built(key: String)
 
 const MASK_SCALE := 0.5
 const CACHE_LIMIT := 72
+## Faces rendered at the same time; keeps memory flat on phones.
+const MAX_CONCURRENT := 12
 
 var _cache := {}             # key -> Variant (Dictionary for faces, Texture2D otherwise)
 var _lru: Array[String] = []
 var _pending := {}
 var _headless := false
+var _active := 0
 
 
 func _ready() -> void:
@@ -27,6 +30,9 @@ func face(card: CardData) -> Dictionary:
 	if await _wait_cached(key):
 		return _cache[key]
 	_pending[key] = true
+	while _active >= MAX_CONCURRENT:
+		await _built
+	_active += 1
 	var face_vp := _viewport(CardLayout.FACE_SIZE)
 	var view := CardFaceView.new()
 	face_vp.add_child(view)
@@ -52,6 +58,7 @@ func face(card: CardData) -> Dictionary:
 	var result := {"face": _grab(face_vp, true, Color(0.5, 0.45, 0.4)), "mask": _grab(mask_vp, false, Color.BLACK)}
 	face_vp.queue_free()
 	mask_vp.queue_free()
+	_active -= 1
 	_store(key, result)
 	return result
 

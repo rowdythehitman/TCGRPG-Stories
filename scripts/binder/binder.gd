@@ -6,6 +6,8 @@ extends Control
 const PER_PAGE := 9
 const SWIPE_PX := 120.0
 const DRAG_START_PX := 22.0
+## The tray shows this many waiting cards at once; "Slot all" handles the rest.
+const TRAY_LIMIT := 24
 
 var set_info: SetInfo
 var pages: Array = []        # Array of Array[String] (collection keys, "" = blank)
@@ -260,13 +262,18 @@ func _refresh_tray() -> void:
 		c.queue_free()
 	var keys := GameState.unslotted_keys(set_info.id)
 	_tray_label.text = ("New cards: drag each into its pocket (%d)" % keys.size()) if not keys.is_empty() else "All cards slotted. Rip more packs to fill the gaps."
-	for k in keys:
+	for k in keys.slice(0, TRAY_LIMIT):
 		var t := CardThumb.new()
 		t.custom_minimum_size = Vector2(112, 157)
 		t.set_meta("key", k)
 		t.mouse_filter = Control.MOUSE_FILTER_PASS
 		_tray.add_child(t)
 		t.show_card(CardDB.card_from_key(k), CardDB.key_is_reverse(k))
+	if keys.size() > TRAY_LIMIT:
+		var more := Label.new()
+		more.text = "+%d more" % (keys.size() - TRAY_LIMIT)
+		more.add_theme_font_size_override("font_size", 22)
+		_tray.add_child(more)
 
 
 func _slot(key: String, pocket: BinderPocket) -> void:
@@ -275,10 +282,13 @@ func _slot(key: String, pocket: BinderPocket) -> void:
 	pocket.snap_in()
 	Sfx.play("sleeve", randf_range(0.95, 1.1))
 	Haptics.tick()
-	for c in _tray.get_children():
-		if c.get_meta("key", "") == key:
-			c.queue_free()
-	_tray_label.text = "New cards: drag each into its pocket (%d)" % maxi(0, GameState.unslotted_keys(set_info.id).size())
+	if GameState.unslotted_keys(set_info.id).size() >= TRAY_LIMIT:
+		_refresh_tray()  # pull the next waiting card into view
+	else:
+		for c in _tray.get_children():
+			if c.get_meta("key", "") == key:
+				c.queue_free()
+		_tray_label.text = "New cards: drag each into its pocket (%d)" % GameState.unslotted_keys(set_info.id).size()
 	_refresh_header()
 	_check_page_complete()
 
